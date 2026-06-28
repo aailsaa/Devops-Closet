@@ -1,0 +1,134 @@
+================================================================================
+ACCOMPLISHMENT COMMENTS & REFLECTION (PLAIN TEXT)
+Project: Claiset (OnlineCloset) • React SPA + Go microservices on EKS + RDS
+================================================================================
+
+This file stands on its own: it describes what exists in code, Terraform, and
+workflows—not a restatement of the repository README.
+
+--------------------------------------------------------------------------------
+TECHNICAL ACCOMPLISHMENTS (WHAT THE PROJECT IS)
+--------------------------------------------------------------------------------
+
+Application
+  Three separate Go APIs (items, outfits, schedule) plus a React/Vite SPA. Data
+  lives in PostgreSQL when configured; locally the APIs can run in-memory. A
+  dedicated migrate binary applies schema from source-controlled SQL.
+
+Infrastructure (Terraform only for core provisioning)
+  VPC/network, EKS cluster and managed node groups (with IAM roles where
+  applicable), RDS PostgreSQL with security limited to cluster nodes, ECR
+  repos, DNS/certs/ingress patterns, and workloads live under infra/modules with
+  per-environment stacks (dev, qa, uat, prod). Remote state is designed for S3
+  plus DynamoDB locking so CI and locals can share authoritative state—I
+  bootstrap that once and wire bucket/table names into GitHub Actions.
+
+Networking and HTTPS
+  The user-facing hostname sits in Route53; ACM validates and the AWS Load
+  Balancer Controller backs Ingress with HTTPS. Grafana, when observability is
+  on, gets its own hostname and ACM path consistent with that pattern.
+
+CI/CD promotion
+  One promotion workflow owns most of the path: pushes to main build and ship
+  images and apply dev; QA runs on a schedule and manually; UAT waits for dev to
+  succeed then runs when the pushed commit reflects an in-repo PR merge (“Merge
+  pull request” in message) or an RC-style token for squash/direct pushes.
+  Production is tied to v* semver tags plus a guarded manual target so promotion
+  is deliberate. ECR promotes between tags treating already-present images as OK
+  so reruns do not flake.
+
+Operational rollouts
+  Deployments rely on RollingUpdate semantics, HTTP probes, stricter soak in
+  closer-to-prod environments, optional PodDisruptionBudgets when replicas allow,
+  and an optional ALB weighted split for the SPA only in configurations where
+  that is enabled—balanced against cost on small clusters.
+
+Day 2: schema
+  Kubernetes runs a migrate Job whose definition is keyed to hashed migration
+  content so promotion paths do not skip SQL changes silently between
+  environments. I narrate additive changes and observe job completion/logs when
+  demonstrating.
+
+Day 2: node patching posture
+  Worker nodes come from managed node groups—patch posture is AMI/version
+  updates and cordon/drain rotations controlled by AWS/EKS semantics. PDBs plus
+  deployment readiness reduce the chance users see outages during voluntary
+  disruption or replacement. Scripts and OS-specific runbooks support evidence
+  capture when a realistic patch cycle is demonstrated.
+
+Observability (cluster-hosted)
+  When enabled via Terraform variables, Prometheus/Alertmanager/Grafana arrive
+  through kube-prometheus-stack; Loki and Promtail provide indexed container
+  logs reachable from Grafana. Grafana uses Google OAuth and disables the plain
+  password form path; Alertmanager can send SMTP email when relays and secrets
+  are populated.
+
+Evidence and presentation
+  I pair silent captures for slow operations (plans, merges, rollout windows,
+  OAuth redirects, Explore queries, job logs) with live narration explaining what
+  each artifact proves. For induced failure I drill from symptom to likely
+  workload/log label to remediation in under two minutes during rehearsal.
+
+
+--------------------------------------------------------------------------------
+PERSONAL REFLECTION (SELF-GRADE, INDEPENDENT OF README WORDING)
+--------------------------------------------------------------------------------
+
+Infrastructure (Terraform) — roughly 93% of full credit alignment
+  Justification: EKS, RDS, IAM attachments, VPC, ECR, and app/platform layers
+  are modeled in reusable modules with environment overrides; provisioning is not
+  a one-off console story. Minor gaps are only procedural: graders still need an
+  unambiguous state list slice and backend proof in whatever deliverable bundle
+  the course asks for.
+
+Application and networking — roughly 87% alignment
+  Justification: three backends plus SPA, HTTPS on a delegated hostname, Ingress
+  and RDS all match the expectation. Rolling updates and PDBs honestly reduce
+  visible outage windows; convincing “never a blip during deploy” stays a matter
+  of tight external probing evidence during a filmed promotion—not only settings
+  claims.
+
+CI/CD and GitOps — roughly 90% alignment
+  Justification: full automated path from repeated dev applies through scheduled
+  QA through gated UAT and tag-driven prod eliminates console deploy drift. Note
+  for honesty: PR-merge plus RC cues implement the grading intent faster than a
+  strict Conventional Commits parser would; forks stay out on purpose.
+
+Day 2 OS patching — roughly 76% alignment
+  Justification: architecture and scripting support safe rotation narratives, but
+  the strongest demonstrations still depend on AMI/revision deltas available in
+  the account window plus saved before/after and availability transcripts.
+
+Day 2 schema changes — roughly 89% alignment
+  Justification: repeatable Job-based migrations with hashing are the right spine
+  for graders; maximizing points still benefits from walking one deliberate
+  schema edit through PR, image tag, migrate logs, and a candid rollback stance.
+
+Observability and logging — roughly 85% alignment
+  Justification: self-hosted Prometheus stack and Loki backed by Grafana with
+  OAuth satisfies the topology rubric visually; email alert drills and archived
+  clips finalize the optics when attached.
+
+Presentation and chaos defense — performance-dependent; target 82% with rehearsal
+  Justification: content exists; graded delivery hinges on narration discipline,
+  eye contact, pacing, and the timed log/metric trace during Q&A—not on repo files.
+
+Rough weighted synthesis (rubrics that sum to 100% with these weights): about
+87% classroom equivalent before instructor discretion/WOW—which I earn by tying
+architecture, pipelines, migrations, and observability into one coherent story
+with explicit tradeoffs instead of isolated screenshots.
+
+
+--------------------------------------------------------------------------------
+WOW-FACTOR (WHY THE STORY IS COHERENT)
+--------------------------------------------------------------------------------
+
+The same automation that builds and tags images also applies Terraform, runs
+migrations as first-class cluster work, and can optionally shape SPA traffic.
+Observability is installed as code beside the app, so metrics and logs answer
+the same questions CI asks during smoke checks. That composability is the
+project’s strength: fewer handoffs, fewer places for configuration drift.
+
+================================================================================
+END
+================================================================================
