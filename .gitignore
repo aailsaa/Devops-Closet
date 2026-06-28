@@ -24,21 +24,21 @@ go.work
 go.work.sum
 
 # --- Web (Vite/React) ---
-web/node_modules/
-web/dist/
-web/dist-ssr/
-web/.vite/
-web/*.local
+app/web/node_modules/
+app/web/dist/
+app/web/dist-ssr/
+app/web/.vite/
+app/web/*.local
 
 # Env files (keep .env.example committed)
-web/.env
-web/.env.*
-!web/.env.example
+app/web/.env
+app/web/.env.*
+!app/web/.env.example
 
 # Package manager caches
-web/.npm/
-web/.yarn/
-web/.pnpm-store/
+app/web/.npm/
+app/web/.yarn/
+app/web/.pnpm-store/
 
 # --- Secrets (never commit OAuth / API key files) ---
 client_secret_*.json

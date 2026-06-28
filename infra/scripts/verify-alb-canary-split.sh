@@ -2,7 +2,7 @@
 # Sample https://<frontend>/ with curl -I and count X-Claiset-SPA-Tier: stable|canary.
 # Compare observed canary share to expected ALB weight; exit non-zero if far off (statistical guard).
 #
-# Requires nginx header from web image (SPA_TIER env) — see web/nginx.conf + docker-entrypoint.sh.
+# Requires nginx header from web image (SPA_TIER env) — see app/web/nginx.conf + docker-entrypoint.sh.
 #
 # Usage:
 #   FRONTEND_HOST=app-uat.claiset.xyz ./infra/scripts/verify-alb-canary-split.sh --duration 90 --expected-canary-percent 10

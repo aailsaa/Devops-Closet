@@ -25,7 +25,7 @@ CLUSTER="${EXPECTED_CLUSTER_NAME:-}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
-SCHEMA_FILE="${MIGRATE_SCHEMA_FILE:-${REPO_ROOT}/cmd/migrate/schema.sql}"
+SCHEMA_FILE="${MIGRATE_SCHEMA_FILE:-${REPO_ROOT}/app/cmd/migrate/schema.sql}"
 
 SCHEMA_ANNO_KEY='claiset.dev/migrate-schema-sha'
 
@@ -100,7 +100,7 @@ if both_hex && [[ "${REPO_SHA}" != "${JOB_ANNO}" ]]; then
     gh_step_summary "**Ran** — annotation differs from checkout on a fresh Job. Logs below."
   else
     echo "ERROR: Repo schema (${REPO_SHA}) does not match Job (${JOB_ANNO}) but migrate Job is stale (~${AGE}s)." >&2
-    echo "Terraform should replace job/${JOB_NAME} when cmd/migrate/schema.sql changes (dev replace_triggered_by)." >&2
+    echo "Terraform should replace job/${JOB_NAME} when app/cmd/migrate/schema.sql changes (dev replace_triggered_by)." >&2
     echo "Fix: terraform apply from infra/envs/dev or: terraform apply -replace='module.eks_app.kubernetes_job.migrate[0]'" >&2
     gh_step_summary "## Migrate (${NAMESPACE}/${JOB_NAME}) — failed"
     gh_step_summary "**Error** — hash mismatch and Job not recreated. See log."

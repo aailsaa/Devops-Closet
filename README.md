@@ -6,23 +6,25 @@ Claiset is a **React + Go microservices** app for tracking wardrobe **items**, b
 
 ```
 .
-├── web/                  # React SPA (Vite)
-├── cmd/
-│   ├── items-service/    # Items API (Go)
-│   ├── outfits-service/  # Outfits API (Go)
-│   ├── schedule-service/ # Assignments API (Go)
-│   └── migrate/          # DB schema migrator (schema.sql)
-├── internal/             # Shared auth / HTTP helpers
+├── app/                  # Application (React SPA + Go microservices)
+│   ├── web/              # React SPA (Vite)
+│   ├── cmd/
+│   │   ├── items-service/
+│   │   ├── outfits-service/
+│   │   ├── schedule-service/
+│   │   └── migrate/      # DB schema migrator (schema.sql)
+│   ├── internal/         # Shared auth / HTTP helpers
+│   └── tests/            # Go tests
 ├── infra/                # Terraform (VPC, EKS, RDS, ECR, app deploy)
-└── tests/                # Go tests
+└── docs/                 # Runbooks and evidence
 ```
 
 ## Tech stack & architecture
 
-- **Frontend:** React + Vite (`web/`). In production the SPA calls **same-origin** (`window.location.origin`) so it works behind an ALB Ingress at `/api/v1/...`.
-- **HEIC images:** converted client-side via `heic-to` when needed (`web/src/heicConvert.ts`).
-- **Backend:** three Go services (Chi) under `cmd/*-service/`: **items**, **outfits**, **schedule**.
-- **Database:** PostgreSQL schema in `cmd/migrate/schema.sql`, applied by `cmd/migrate` and by a Kubernetes **migrate Job** in cluster environments.
+- **Frontend:** React + Vite (`app/web/`). In production the SPA calls **same-origin** (`window.location.origin`) so it works behind an ALB Ingress at `/api/v1/...`.
+- **HEIC images:** converted client-side via `heic-to` when needed (`app/web/src/heicConvert.ts`).
+- **Backend:** three Go services (Chi) under `app/cmd/*-service/`: **items**, **outfits**, **schedule**.
+- **Database:** PostgreSQL schema in `app/cmd/migrate/schema.sql`, applied by `app/cmd/migrate` and by a Kubernetes **migrate Job** in cluster environments.
 - **Cloud:** Terraform modules under `infra/` (VPC, EKS, RDS, ECR, ALB Ingress Controller, ExternalDNS, workloads, optional observability stack).
 
 ## CI/CD and environments
@@ -78,8 +80,8 @@ Terraform guard helpers (after `terraform init`): `infra/scripts/terraform-vpc-g
 
 ### Prerequisites
 
-- **Go** 1.23+ (`go.mod`)
-- **Node.js** 20+ and npm (for `web/`)
+- **Go** 1.23+ (`app/go.mod`)
+- **Node.js** 20+ and npm (for `app/web/`)
 - Optional: **PostgreSQL** if you want all three APIs on DB locally (otherwise they use **in-memory** stores).
 
 ### Backend services (Go)
@@ -95,9 +97,11 @@ Configuration is via **environment variables** (no CLI flags):
 \* Migrate **requires** `DATABASE_URL`.  
 \*\* If unset, the API treats the bearer string as **raw user id** (fine for quick `curl`; do not rely on this in prod).
 
-Example — three terminals from the **repository root**:
+Example — three terminals from **`app/`**:
 
 ```bash
+cd app
+
 # Optional: Postgres (omit DATABASE_URL entirely to use in-memory APIs)
 export DATABASE_URL='postgres://user:pass@localhost:5432/onlinecloset?sslmode=disable'
 export GOOGLE_CLIENT_ID='YOUR_GOOGLE_OAUTH_WEB_CLIENT_ID.apps.googleusercontent.com'
@@ -106,11 +110,13 @@ export PORT=8081 && go run ./cmd/items-service
 ```
 
 ```bash
+cd app
 export DATABASE_URL="$DATABASE_URL" GOOGLE_CLIENT_ID="$GOOGLE_CLIENT_ID"
 export PORT=8082 && go run ./cmd/outfits-service
 ```
 
 ```bash
+cd app
 export DATABASE_URL="$DATABASE_URL" GOOGLE_CLIENT_ID="$GOOGLE_CLIENT_ID"
 export PORT=8083 && go run ./cmd/schedule-service
 ```
@@ -118,14 +124,15 @@ export PORT=8083 && go run ./cmd/schedule-service
 Apply DB schema (once Postgres is reachable):
 
 ```bash
+cd app
 export DATABASE_URL='postgres://user:pass@localhost:5432/onlinecloset?sslmode=disable'
 go run ./cmd/migrate
 ```
 
-### Frontend (`web/`)
+### Frontend (`app/web/`)
 
 ```bash
-cd web
+cd app/web
 cp .env.example .env
 # Fill VITE_* and VITE_GOOGLE_CLIENT_ID then:
 npm ci
@@ -135,6 +142,7 @@ npm run dev
 ### Tests
 
 ```bash
+cd app
 go test -v ./tests/...
 ```
 
@@ -142,9 +150,10 @@ go test -v ./tests/...
 
 ## Deploying (high level)
 
-1. **Build & push** container images to ECR (`items`, `outfits`, `schedule`, `web`, `migrate`). Dockerfiles: `cmd/*/Dockerfile`, `web/Dockerfile`. Build context is usually the **repo root** because Dockerfiles use `COPY web/`:
+1. **Build & push** container images to ECR (`items`, `outfits`, `schedule`, `web`, `migrate`). Dockerfiles: `app/cmd/*/Dockerfile`, `app/web/Dockerfile`. Build context is **`app/`** because Dockerfiles use `COPY web/`:
 
    ```bash
+   cd app
    docker build -f web/Dockerfile -t YOUR_ECR_REPO/web:dev .
    docker build -f cmd/items-service/Dockerfile -t YOUR_ECR_REPO/items:dev .
    docker build -f cmd/outfits-service/Dockerfile -t YOUR_ECR_REPO/outfits:dev .

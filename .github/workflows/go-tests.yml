@@ -16,4 +16,5 @@ jobs:
           go-version: '1.23'
 
       - name: Run tests in tests folder
+        working-directory: app
         run: go test -v ./tests/...

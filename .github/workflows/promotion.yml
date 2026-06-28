@@ -142,6 +142,7 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: "Build + push images (tag: dev)"
+        working-directory: app
         env:
           # Default BuildKit attestations add extra manifests; ECR pushes can stall or run long without this.
           BUILDX_NO_DEFAULT_ATTESTATIONS: 1
@@ -264,7 +265,7 @@ jobs:
           # Orphaned / stuck observability Helm releases (pending-install, failed) block Terraform.
           EXPECTED_CLUSTER_NAME="${EXPECTED_CLUSTER_NAME}" bash ../../scripts/helm-monitoring-reconcile.sh
           # Phase 2: platform (ACM, controllers) + workloads (Ingress + app Deployments, migrate Job) + remainder of stack.
-          # Dev: module.eks_app migrate_schema_sha = filesha256(cmd/migrate/schema.sql) → terraform_data replaces
+          # Dev: module.eks_app migrate_schema_sha = filesha256(app/cmd/migrate/schema.sql) → terraform_data replaces
           # kubernetes_job.migrate when schema.sql changes; migrate step waits only for a fresh Job or skips if unchanged.
           terraform apply -auto-approve
           EXPECTED_CLUSTER_NAME="${EXPECTED_CLUSTER_NAME}" DOMAIN_ROOT=claiset.xyz FRONTEND_SUBDOMAIN=app-dev UPDATE_APEX_DNS=false K8S_APP_NAMESPACE=dev bash ../../scripts/route53-ingress-records-guard.sh
@@ -848,11 +849,14 @@ jobs:
             BURST_DESIRED=8
             READY_FLOOR=7
           else
-            BASE_MIN=16
-            BASE_DESIRED=16
-            BASE_MAX=16
-            BURST_DESIRED=16
-            READY_FLOOR=14
+            # Micro nodes are 2 vCPU each; 16 nodes = 32 vCPU and often hits the default
+            # account/region Standard (A, C, D, H, I, M, R, T, Z) vCPU cap (32) when other
+            # env clusters already run. Keep prod burst under that budget.
+            BASE_MIN=6
+            BASE_DESIRED=6
+            BASE_MAX=12
+            BURST_DESIRED=6
+            READY_FLOOR=5
           fi
           CLUSTER="${EXPECTED_CLUSTER_NAME}"
           NODEGROUP="${EXPECTED_CLUSTER_NAME}-default"
@@ -909,7 +913,7 @@ jobs:
           if [[ "${PROOF_NODE_EXPORTER}" == "true" && "${PROOF_LOKI_LOGS}" == "true" ]]; then
             REC_MIN=8; REC_DESIRED=8; REC_MAX=10; REC_FLOOR=7
           else
-            REC_MIN=16; REC_DESIRED=16; REC_MAX=16; REC_FLOOR=14
+            REC_MIN=6; REC_DESIRED=6; REC_MAX=12; REC_FLOOR=5
           fi
           PROD_RECOVERY_MIN_SIZE="${REC_MIN}" PROD_RECOVERY_DESIRED_SIZE="${REC_DESIRED}" PROD_RECOVERY_MAX_SIZE="${REC_MAX}" PROD_RECOVERY_READY_FLOOR="${REC_FLOOR}" EXPECTED_CLUSTER_NAME="${EXPECTED_CLUSTER_NAME}" K8S_APP_NAMESPACE=prod FRONTEND_HOST=app-prod.claiset.xyz EXPECT_OBSERVABILITY_SMOKE="${TF_VAR_enable_observability_stack:-false}" EXPECT_OBSERVABILITY_DAEMONSETS="${TF_VAR_enable_observability_daemonsets:-false}" EXPECT_PROMTAIL="${TF_VAR_enable_promtail:-false}" EXPECT_APP_OAUTH_SMOKE=true GRAFANA_HOST=grafana-prod.claiset.xyz ROLLOUT_TIMEOUT=12m bash ../../scripts/smoke-test-env.sh --wait-only
 
@@ -926,5 +930,5 @@ jobs:
           CLUSTER="${EXPECTED_CLUSTER_NAME}"
           NODEGROUP="${EXPECTED_CLUSTER_NAME}-default"
           # Do not fail the whole workflow if nodegroup is not ACTIVE after an earlier apply failure.
-          AWS_REGION="${AWS_REGION}" bash ../../scripts/eks-burst-scale.sh "${CLUSTER}" "${NODEGROUP}" 2 4 16 || true
+          AWS_REGION="${AWS_REGION}" bash ../../scripts/eks-burst-scale.sh "${CLUSTER}" "${NODEGROUP}" 2 4 12 || true
 

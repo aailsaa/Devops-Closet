@@ -102,8 +102,8 @@ module "eks_app" {
   env     = var.env
   tags    = local.tags
 
-  # Dev only: terraform replaces migrate Job when cmd/migrate/schema.sql changes (file hash).
-  migrate_schema_sha = filesha256("${path.module}/../../../cmd/migrate/schema.sql")
+  # Dev only: terraform replaces migrate Job when app/cmd/migrate/schema.sql changes (file hash).
+  migrate_schema_sha = filesha256("${path.module}/../../../app/cmd/migrate/schema.sql")
 
   enable_kubernetes_app = var.enable_kubernetes_app
   depends_on            = [module.platform]
