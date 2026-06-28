@@ -120,7 +120,7 @@ Prod supplement, login, HTTPS site info, more dev pages — additional proof onl
 
 **Rubric:** One slide OR README pointer — chosen strategy **and why**.
 
-**Submission notes:** Cite **[partial-canary-justification.md](partial-canary-justification.md)** (essay) + **[README.md](../README.md#progressive-rollout-strategy-eks)** (overview) and **`infra/modules/eks-app`** — no mandated screenshot.
+**Submission notes:** Cite **[partial-canary-justification.md](partial-canary-justification.md)** (essay) + **[README.md](../README.md#rollouts-and-traffic-shaping)** (overview) and **`infra/modules/eks-app`** — no mandated screenshot.
 
 ### C6: Zero-downtime / rollout recording
 

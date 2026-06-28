@@ -3,7 +3,7 @@
 **Course requirement (summary):** Choose and justify **either** a Blue/Green-style deployment **or** a **Canary** deployment for applications on EKS.  
 **This document:** Explains why **partial canary**—implemented as a **progressive `RollingUpdate`** with **readiness gates**, **bounded surge**, **post-readiness soak**, and **optional PodDisruptionBudgets**—is an appropriate, defensible choice and how it maps to the rubric.
 
-**Where it is implemented:** Terraform module [`infra/modules/eks-app`](../infra/modules/eks-app), with **stricter** rollout parameters in **`infra/envs/uat/main.tf`** and **`infra/envs/prod/main.tf`**. A shorter overview also appears in the [README § Progressive rollout strategy](../README.md#progressive-rollout-strategy-eks).
+**Where it is implemented:** Terraform module [`infra/modules/eks-app`](../infra/modules/eks-app), with **stricter** rollout parameters in **`infra/envs/uat/main.tf`** and **`infra/envs/prod/main.tf`**. A shorter overview also appears in the [README § Rollouts and traffic shaping](../README.md#rollouts-and-traffic-shaping).
 
 ---
 
