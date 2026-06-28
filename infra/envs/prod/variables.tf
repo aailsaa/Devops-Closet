@@ -43,8 +43,8 @@ variable "node_instance_types" {
 
 variable "node_group_desired_size" {
   type        = number
-  description = "EKS managed node group desired capacity."
-  default     = 4
+  description = "EKS managed node group desired capacity. Keep modest on first create so vCPU quota is not exhausted alongside dev/qa/uat clusters in the same account."
+  default     = 2
 }
 
 variable "node_group_min_size" {
@@ -55,8 +55,8 @@ variable "node_group_min_size" {
 
 variable "node_group_max_size" {
   type        = number
-  description = "EKS managed node group maximum capacity."
-  default     = 16
+  description = "EKS managed node group maximum capacity. CI bursts via eks-burst-scale.sh; cap aligns with typical micro-node vCPU budgets."
+  default     = 12
 }
 
 variable "google_client_id" {
